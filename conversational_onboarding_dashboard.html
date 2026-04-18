@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conversational Onboarding — Experiment Results</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+--purple:#AFA9EC;--purple-bg:#EEEDFE;--purple-dk:#3C3489;
+--teal:#5DCAA5;--teal-bg:#E1F5EE;--teal-dk:#0F6E56;
+--blue:#85B7EB;--blue-bg:#E6F1FB;--blue-dk:#0C447C;
+--amber:#EF9F27;--amber-bg:#FAEEDA;--amber-dk:#633806;
+--red:#E24B4A;--red-bg:#FCEBEB;--red-dk:#791F1F;
+--green:#97C459;--green-bg:#EAF3DE;--green-dk:#27500A;
+--gray-bg:#F1EFE8;--gray-mid:#B4B2A9;--gray-dk:#444441;
+--bg:#f5f4f0;--surface:#ffffff;--surface2:#f0efe9;
+--text:#1a1916;--text2:#5c5a53;--text3:#9b9890;
+--bd:rgba(0,0,0,0.08);--bd2:rgba(0,0,0,0.14);
+--rad:12px;--radm:8px;
+--shadow:0 1px 3px rgba(0,0,0,0.07),0 0 0 0.5px rgba(0,0,0,0.06)
+}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,sans-serif;font-size:14px;line-height:1.5;padding:40px 24px 80px;min-height:100vh}
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+.page{max-width:1100px;margin:0 auto}
+
+.ph{padding:0 0 24px;border-bottom:.5px solid var(--bd2);margin-bottom:28px}
+.ph-tag{font-size:11px;font-family:'DM Mono',monospace;color:var(--text3);background:var(--surface2);border:.5px solid var(--bd2);border-radius:4px;padding:2px 8px;display:inline-block;margin-bottom:10px;letter-spacing:.06em;text-transform:uppercase}
+.ph-title{font-size:26px;font-weight:600;color:var(--text);letter-spacing:-.02em;margin-bottom:6px}
+.ph-meta{font-size:12px;color:var(--text2);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.ph-meta a{color:#0C447C;text-decoration:none;font-family:'DM Mono',monospace;font-size:11px}
+.ph-meta a:hover{text-decoration:underline}
+.tag{font-size:11px;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:4px;display:inline-flex;align-items:center;gap:4px}
+.tag-ended{background:var(--red-bg);color:var(--red-dk)}
+.tag-ctrl{background:var(--blue-bg);color:var(--blue-dk)}
+.tag-trtC{background:var(--purple-bg);color:var(--purple-dk)}
+
+.sec{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin:32px 0 14px;display:flex;align-items:center;gap:10px}
+.sec::after{content:'';flex:1;height:.5px;background:var(--bd2)}
+.sec-num{background:var(--surface2);border:.5px solid var(--bd2);border-radius:20px;padding:1px 7px;font-size:10px}
+
+.metric-group{margin-bottom:14px}
+.mg-label{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;padding-left:2px}
+.metric-row{display:grid;gap:8px}
+.r4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mc{border-radius:var(--radm);padding:14px 16px;border:.5px solid transparent;box-shadow:var(--shadow)}
+.mc-good{background:var(--green-bg);border-color:#C0DD97}
+.mc-bad{background:var(--red-bg);border-color:#F7C1C1}
+.mc-neutral{background:var(--surface2);border-color:var(--bd)}
+.mc-label{font-size:11px;margin-bottom:5px}
+.mc-good .mc-label{color:var(--green-dk)}
+.mc-bad .mc-label{color:var(--red-dk)}
+.mc-neutral .mc-label{color:var(--text2)}
+.mc-val{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.mc-good .mc-val{color:var(--green-dk)}
+.mc-bad .mc-val{color:var(--red-dk)}
+.mc-neutral .mc-val{color:var(--text)}
+.mc-sub{font-size:10px;font-family:'DM Mono',monospace;margin-top:3px}
+.mc-good .mc-sub{color:var(--green-dk);opacity:.8}
+.mc-bad .mc-sub{color:var(--red-dk);opacity:.8}
+.mc-neutral .mc-sub{color:var(--text3)}
+.mc-ctrl{font-size:10px;font-family:'DM Mono',monospace;opacity:.55;margin-top:2px}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.card{background:var(--surface);border:.5px solid var(--bd);border-radius:var(--rad);padding:18px 20px;box-shadow:var(--shadow)}
+.card-title{font-size:12px;font-weight:500;color:var(--text);margin-bottom:12px}
+.chart-wrap{position:relative;width:100%}
+.h200{height:200px}.h240{height:240px}
+
+.fn-hdr{display:grid;grid-template-columns:190px 1fr 80px 80px;gap:8px;padding-bottom:8px;border-bottom:.5px solid var(--bd2);margin-bottom:2px}
+.fn-hl{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);text-transform:uppercase;letter-spacing:.05em}
+.fn-hl:last-child{text-align:right}
+.fn-row{display:grid;grid-template-columns:190px 1fr 80px 80px;align-items:center;gap:8px;padding:6px 0;border-bottom:.5px solid var(--bd)}
+.fn-row:last-child{border-bottom:none}
+.fn-name{font-size:12px;font-weight:500;color:var(--text)}
+.fn-sub{font-size:10px;color:var(--text3)}
+.fn-bars{display:flex;flex-direction:column;gap:3px}
+.fb{display:flex;align-items:center;gap:5px}
+.fb-lbl{font-size:10px;width:18px;flex-shrink:0}
+.fb-trk{flex:1;height:7px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.fb-fill{height:100%;border-radius:3px}
+.fn-pct{font-size:11px;font-family:'DM Mono',monospace;text-align:right}
+.fn-delta{font-size:11px;font-family:'DM Mono',monospace;text-align:right}
+
+.sb-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.sb-key{font-size:11px;color:var(--text2);flex:1}
+.sb-trk{width:130px;height:8px;background:var(--surface2);border-radius:3px;overflow:hidden;flex-shrink:0}
+.sb-fill{height:100%;border-radius:3px}
+.sb-val{font-size:11px;font-family:'DM Mono',monospace;width:42px;text-align:right;flex-shrink:0;color:var(--text3)}
+
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.bar-label{font-size:11px;color:var(--text);width:160px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-trk{flex:1;height:9px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px}
+.bar-n{font-size:11px;font-family:'DM Mono',monospace;color:var(--text3);width:30px;text-align:right;flex-shrink:0}
+
+.combo-row{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:var(--radm);margin-bottom:3px}
+.combo-row:hover{background:var(--surface2)}
+.combo-n{font-size:15px;font-weight:600;color:var(--text);min-width:24px;text-align:right;flex-shrink:0}
+.combo-bar-wrap{width:34px;flex-shrink:0}
+.combo-bar-trk{width:100%;background:var(--surface2);border-radius:3px;height:5px;overflow:hidden}
+.combo-bar-fill{height:100%;border-radius:3px}
+.combo-tags{display:flex;gap:5px;flex-wrap:wrap;flex:1}
+.ctag{font-size:11px;padding:2px 8px;border-radius:20px;border:.5px solid transparent;white-space:nowrap}
+.ct-role{background:var(--amber-bg);color:var(--amber-dk);border-color:#FAC775}
+.ct-skill{background:var(--blue-bg);color:var(--blue-dk);border-color:#B5D4F4}
+.ct-goal{background:var(--purple-bg);color:var(--purple-dk);border-color:#CECBF6}
+.type-badge{font-size:10px;font-family:'DM Mono',monospace;padding:2px 5px;border-radius:3px;white-space:nowrap;flex-shrink:0}
+.tb-rsg{background:#F3F2FE;color:var(--purple-dk);border:.5px solid #CECBF6}
+.tb-rs{background:var(--amber-bg);color:var(--amber-dk);border:.5px solid #FAC775}
+.tb-sg{background:var(--blue-bg);color:var(--blue-dk);border:.5px solid #B5D4F4}
+.tb-rg{background:#FDF5E8;color:#8A5210;border:.5px solid #CECBF6}
+
+.hmd-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.hmd-card{background:var(--purple-bg);border:.5px solid var(--purple);border-radius:var(--rad);padding:12px 14px}
+.hmd-topic{font-size:12px;font-weight:500;color:var(--purple-dk);margin-bottom:4px}
+.hmd-ex{font-size:11px;color:var(--purple-dk);opacity:.85;line-height:1.5}
+
+.insight-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.insight{background:var(--surface);border:.5px solid var(--bd);border-radius:var(--rad);padding:14px 16px;box-shadow:var(--shadow)}
+.badge{font-size:10px;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:4px;display:inline-block;margin-bottom:5px;font-weight:500}
+.b-neg{background:var(--red-bg);color:var(--red-dk)}
+.b-warn{background:var(--amber-bg);color:var(--amber-dk)}
+.b-pos{background:var(--green-bg);color:var(--green-dk)}
+.b-info{background:var(--blue-bg);color:var(--blue-dk)}
+.b-next{background:var(--purple-bg);color:var(--purple-dk)}
+.ins-title{font-size:12px;font-weight:500;color:var(--text);margin-bottom:4px;line-height:1.4}
+.ins-body{font-size:11px;color:var(--text2);line-height:1.6}
+.ins-body code{font-family:'DM Mono',monospace;font-size:10px;background:var(--surface2);border:.5px solid var(--bd);border-radius:3px;padding:1px 4px}
+
+.leg{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.leg-sq{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.note{font-size:11px;color:var(--text3);margin-top:8px;line-height:1.5}
+.note a{color:var(--blue-dk)}
+.note code{font-family:'DM Mono',monospace;font-size:10px;background:var(--surface2);border:.5px solid var(--bd);border-radius:3px;padding:1px 4px}
+.compare-table{width:100%;font-size:12px;border-collapse:collapse}
+.compare-table th{font-size:11px;font-weight:500;color:var(--text2);text-align:left;padding:5px 8px 6px 0;border-bottom:.5px solid var(--bd2)}
+.compare-table th.r{text-align:right;padding:5px 0 6px 8px}
+.compare-table td{padding:7px 8px 7px 0;border-bottom:.5px solid var(--bd)}
+.compare-table td.r{text-align:right;padding:7px 0 7px 8px;font-family:'DM Mono',monospace;font-size:11px}
+.compare-table tr:last-child td{border-bottom:none}
+
+@media(max-width:700px){
+  .r4,.r2,.two-col,.three-col,.insight-grid,.hmd-grid{grid-template-columns:1fr}
+  body{padding:24px 16px 60px}
+  .fn-hdr,.fn-row{grid-template-columns:140px 1fr 60px 60px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="ph">
+  <div class="ph-tag">Experiment · Conversational Onboarding · Ended Apr 13 2026</div>
+  <div class="ph-title">Conversational Onboarding — Experiment Results</div>
+  <div class="ph-meta">
+    <span class="tag tag-ended">● ended</span>
+    <span class="tag tag-ctrl">Control — multi-page static onboarding</span>
+    <span class="tag tag-trtC">Treatment C — conversational + full-page C+ upsell</span>
+    <a href="https://coursera.atlassian.net/wiki/spaces/LJ/pages/5030477825/Conversational+Onboarding+Experiment" target="_blank">Confluence experiment page ↗</a>
+    <a href="https://tools.coursera.org/epic/experiment/JsBZhC4FEfGz3w5XFWdVXQ" target="_blank">EPIC ↗</a>
+    <a href="https://app.amplitude.com/analytics/coursera/dashboard/pkpsiqh3" target="_blank">Amplitude XP dashboard ↗</a>
+    <a href="https://app.amplitude.com/analytics/coursera/dashboard/xe6acqh3" target="_blank">Monitoring dashboard ↗</a>
+    <span style="font-size:11px;color:var(--text3)">n ≈ 34k each arm · Apr 6–13 2026</span>
+  </div>
+</div>
+
+<!-- S1 -->
+<div class="sec"><span class="sec-num">1</span><span>Key metrics</span></div>
+
+<div class="metric-group">
+  <div class="mg-label">Primary success metrics</div>
+  <div class="metric-row r2">
+    <div class="mc mc-bad"><div class="mc-label">Credit card capture rate</div><div class="mc-val">−2.5pp</div><div class="mc-sub">trt 11.6% vs ctrl 14.1%</div><div class="mc-ctrl">C+ accept rate — stat sig negative</div></div>
+    <div class="mc mc-neutral"><div class="mc-label">Paid enrolment rate</div><div class="mc-val">−0.21pp</div><div class="mc-sub">trt 10.15% vs ctrl 10.36%</div><div class="mc-ctrl">Neutral — no significant difference</div></div>
+  </div>
+</div>
+<div class="metric-group">
+  <div class="mg-label">Secondary success metrics</div>
+  <div class="metric-row r2">
+    <div class="mc mc-bad"><div class="mc-label">LO data collection — role</div><div class="mc-val">−77%</div><div class="mc-sub">trt ~152/day vs ctrl ~1,834/day</div><div class="mc-ctrl">Fewer users completing onboarding</div></div>
+    <div class="mc mc-bad"><div class="mc-label">LO data collection — skill</div><div class="mc-val">−68%</div><div class="mc-sub">trt ~580/day vs ctrl ~1,837/day</div><div class="mc-ctrl">Fewer skill signals captured</div></div>
+  </div>
+</div>
+<div class="metric-group">
+  <div class="mg-label">Guardrail metrics</div>
+  <div class="metric-row r2">
+    <div class="mc mc-neutral"><div class="mc-label">Overall paid conversion rate</div><div class="mc-val">0.00pp</div><div class="mc-sub">trt 6.92% vs ctrl 6.92%</div><div class="mc-ctrl">Identical — lagging metric, not yet moved</div></div>
+    <div class="mc mc-bad"><div class="mc-label">Revenue (C+ subscriptions)</div><div class="mc-val">−8.5%</div><div class="mc-sub">trt 1,568 vs ctrl 1,724 C+ purchases</div><div class="mc-ctrl">C+ subscription rate: trt 4.62% vs ctrl 5.03%</div></div>
+  </div>
+</div>
+<div class="metric-group">
+  <div class="mg-label">Additional diagnostic metrics</div>
+  <div class="metric-row r4">
+    <div class="mc mc-good"><div class="mc-label">S12N subscription rate</div><div class="mc-val">+0.22pp</div><div class="mc-sub">trt 5.54% vs ctrl 5.32%</div><div class="mc-ctrl">Mix shift C+ → S12N</div></div>
+    <div class="mc mc-neutral"><div class="mc-label">S12N CC capture</div><div class="mc-val">~neutral</div><div class="mc-sub">Not stat-sig different</div><div class="mc-ctrl">S12N checkout flow unaffected</div></div>
+    <div class="mc mc-bad"><div class="mc-label">C+ subscription rate</div><div class="mc-val">−0.41pp</div><div class="mc-sub">trt 4.62% vs ctrl 5.03%</div><div class="mc-ctrl">Upsell placement backfires</div></div>
+    <div class="mc mc-bad"><div class="mc-label">C+ CC capture rate</div><div class="mc-val">−2.47pp</div><div class="mc-sub">trt 11.6% vs ctrl 14.1%</div><div class="mc-ctrl">Stat sig negative — breakglass hit</div></div>
+  </div>
+</div>
+
+<!-- S2 -->
+<div class="sec"><span class="sec-num">2</span><span>Drop-off funnel</span></div>
+<div class="card" style="margin-bottom:14px">
+  <div class="card-title">Full experiment funnel — treatment C vs control reference</div>
+  <div class="fn-hdr"><div class="fn-hl">Step</div><div class="fn-hl"></div><div class="fn-hl" style="text-align:right">Rate</div><div class="fn-hl">Trt Δ</div></div>
+  <div id="funnelWrap"></div>
+  <div class="leg" style="margin-top:10px">
+    <span class="leg-item"><span class="leg-sq" style="background:#7F77DD"></span>Treatment C</span>
+    <span class="leg-item"><span class="leg-sq" style="background:#5DCAA5"></span>Control (reference)</span>
+  </div>
+</div>
+<div class="two-col" style="margin-bottom:14px">
+  <div class="card">
+    <div class="card-title">Splash engagement breakdown (treatment C)</div>
+    <div class="sb-row"><span class="sb-key">Experiment exposed → splash viewed</span><div class="sb-trk"><div class="sb-fill" style="width:78%;background:#AFA9EC"></div></div><span class="sb-val">78.4%</span></div>
+    <div class="sb-row"><span class="sb-key">Splash viewed → typed a message</span><div class="sb-trk"><div class="sb-fill" style="width:32%;background:#EF9F27"></div></div><span class="sb-val">31.8%</span></div>
+    <div class="sb-row"><span class="sb-key">Splash viewed → clicked a pill</span><div class="sb-trk"><div class="sb-fill" style="width:12%;background:#FAC775"></div></div><span class="sb-val">11.6%</span></div>
+    <div class="sb-row"><span class="sb-key">Splash viewed → did nothing</span><div class="sb-trk"><div class="sb-fill" style="width:57%;background:#F09595"></div></div><span class="sb-val">~57%</span></div>
+    <div style="border-top:.5px solid var(--bd2);margin:10px 0 8px"></div>
+    <div class="sb-row"><span class="sb-key">Control: exposed → completed step 1</span><div class="sb-trk"><div class="sb-fill" style="width:68%;background:#5DCAA5"></div></div><span class="sb-val">68.1%</span></div>
+    <div class="note">Control interaction rate is 2× higher. Only 43% of conversational users interacted vs 68% of control.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Coach interaction depth (treatment C, % of all exposed)</div>
+    <div class="sb-row"><span class="sb-key">Viewed onboarding form</span><div class="sb-trk"><div class="sb-fill" style="width:80%;background:#CECBF6"></div></div><span class="sb-val">79.6%</span></div>
+    <div class="sb-row"><span class="sb-key">Polling for recommendation changes</span><div class="sb-trk"><div class="sb-fill" style="width:21%;background:#AFA9EC"></div></div><span class="sb-val">20.6%</span></div>
+    <div class="sb-row"><span class="sb-key">Successful LO extraction</span><div class="sb-trk"><div class="sb-fill" style="width:16%;background:#7F77DD"></div></div><span class="sb-val">16.2%</span></div>
+    <div class="sb-row"><span class="sb-key">Recommendations updated</span><div class="sb-trk"><div class="sb-fill" style="width:12%;background:#534AB7"></div></div><span class="sb-val">12.4%</span></div>
+    <div style="border-top:.5px solid var(--bd2);margin:10px 0 8px"></div>
+    <div class="note">Of users who reach extraction, ~50% receive pathway recs — better than control's 31% at the same stage.</div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-title">Pathway recommendations — top LIHP collections viewed (control vs treatment C)</div>
+  <div style="overflow-x:auto;margin-top:4px"><table class="compare-table" id="collTable"></table></div>
+  <div class="note">⚠ The <code>pathways-for-role-and-skills</code> collection received 4.6× fewer views in treatment C (948 vs 4,345), directly reflecting fewer LO signals captured.</div>
+</div>
+
+<!-- S3 -->
+<div class="sec"><span class="sec-num">3</span><span>Learner object data collection</span></div>
+<div class="two-col" style="margin-bottom:14px">
+  <div class="card">
+    <div class="card-title">Role &amp; skill collection — full experiment window (Apr 6–13)</div>
+    <div class="chart-wrap h240"><canvas id="loChart" role="img" aria-label="Line chart Apr 6-13 showing control at ~1,800-2,600/day and variant ramping from ~80 roles on Apr 6 to 190 on Apr 13.">Control roles/skills: ~1,800-2,600/day. Variant roles: 82 to 190/day. Variant skills: 210 to 802/day.</canvas></div>
+    <div class="leg">
+      <span class="leg-item"><span class="leg-sq" style="background:#AFA9EC"></span>Variant roles</span>
+      <span class="leg-item"><span class="leg-sq" style="background:#7F77DD"></span>Variant skills</span>
+      <span class="leg-item"><span class="leg-sq" style="background:#9FE1CB"></span>Control roles</span>
+      <span class="leg-item"><span class="leg-sq" style="background:#5DCAA5"></span>Control skills</span>
+    </div>
+    <div class="note" style="margin-top:8px">Launched Apr 6 at 25% rollout, reached 100% Apr 7. Ended Apr 13.</div>
+  </div>
+  <div class="card">
+    <div class="card-title">LO collection rate — treatment C vs control</div>
+    <div style="margin-top:6px">
+      <div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-style:italic">% of experiment-exposed users who provided each signal type</div>
+      <div style="margin-bottom:14px">
+        <div style="font-size:11px;font-weight:500;color:var(--text);margin-bottom:7px">Role signal collected</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px"><span style="font-size:11px;color:var(--blue-dk);width:72px;flex-shrink:0">Control</span><div style="flex:1;height:20px;background:var(--surface2);border-radius:3px;overflow:hidden;position:relative"><div style="width:61%;height:100%;background:#9FE1CB;border-radius:3px"></div><span style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:11px;font-family:'DM Mono',monospace;color:var(--teal-dk)">61.4%</span></div></div>
+        <div style="display:flex;align-items:center;gap:8px"><span style="font-size:11px;color:var(--purple-dk);width:72px;flex-shrink:0">Treatment C</span><div style="flex:1;height:20px;background:var(--surface2);border-radius:3px;overflow:hidden;position:relative"><div style="width:16%;height:100%;background:#AFA9EC;border-radius:3px"></div><span style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:11px;font-family:'DM Mono',monospace;color:var(--purple-dk)">16.2%</span></div></div>
+      </div>
+      <div style="margin-bottom:14px">
+        <div style="font-size:11px;font-weight:500;color:var(--text);margin-bottom:7px">Skill signal collected</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px"><span style="font-size:11px;color:var(--blue-dk);width:72px;flex-shrink:0">Control</span><div style="flex:1;height:20px;background:var(--surface2);border-radius:3px;overflow:hidden;position:relative"><div style="width:61%;height:100%;background:#5DCAA5;border-radius:3px"></div><span style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:11px;font-family:'DM Mono',monospace;color:var(--teal-dk)">61.4%</span></div></div>
+        <div style="display:flex;align-items:center;gap:8px"><span style="font-size:11px;color:var(--purple-dk);width:72px;flex-shrink:0">Treatment C</span><div style="flex:1;height:20px;background:var(--surface2);border-radius:3px;overflow:hidden;position:relative"><div style="width:12%;height:100%;background:#7F77DD;border-radius:3px"></div><span style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:11px;font-family:'DM Mono',monospace;color:var(--purple-dk)">12.4%</span></div></div>
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:500;color:var(--text);margin-bottom:7px">Recs updated (role + skill)</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px"><span style="font-size:11px;color:var(--blue-dk);width:72px;flex-shrink:0">Control</span><div style="flex:1;height:20px;background:var(--surface2);border-radius:3px;overflow:hidden;position:relative"><div style="width:20%;height:100%;background:#9FE1CB;border-radius:3px"></div><span style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:11px;font-family:'DM Mono',monospace;color:var(--teal-dk)">19.5%</span></div></div>
+        <div style="display:flex;align-items:center;gap:8px"><span style="font-size:11px;color:var(--purple-dk);width:72px;flex-shrink:0">Treatment C</span><div style="flex:1;height:20px;background:var(--surface2);border-radius:3px;overflow:hidden;position:relative"><div style="width:13%;height:100%;background:#AFA9EC;border-radius:3px"></div><span style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:11px;font-family:'DM Mono',monospace;color:var(--purple-dk)">12.7%</span></div></div>
+      </div>
+      <div class="note" style="margin-top:12px">Gap caused by low splash interaction (32% vs 68%), not extraction quality — when users engage, 85% of extractions succeed.</div>
+    </div>
+  </div>
+</div>
+<div class="three-col" style="margin-bottom:14px">
+  <div class="card"><div class="card-title">Top extracted skills</div><div id="skillBars"></div></div>
+  <div class="card"><div class="card-title">Top extracted roles</div><div id="roleBars"></div></div>
+  <div class="card"><div class="card-title">Top learning goals</div><div id="goalBars"></div></div>
+</div>
+<div class="card">
+  <div class="card-title">Signal combinations — all types, sorted by count</div>
+  <div style="font-size:11px;color:var(--text3);margin-bottom:10px">303 sessions · Braintrust eval Apr 13 · extracted from 193 LO extraction spans. One session with Role=X, Skill=A+B, Goal=Y generates all pair and triple permutations.</div>
+  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
+    <span style="font-size:11px;color:var(--text3)">Type:</span>
+    <span class="type-badge tb-rsg">R+S+G</span><span style="font-size:11px;color:var(--text3)">role+skill+goal</span>
+    <span class="type-badge tb-rs">R+S</span><span style="font-size:11px;color:var(--text3)">role+skill</span>
+    <span class="type-badge tb-sg">S+G</span><span style="font-size:11px;color:var(--text3)">skill+goal</span>
+    <span class="type-badge tb-rg">R+G</span><span style="font-size:11px;color:var(--text3)">role+goal</span>
+  </div>
+  <div id="comboList"></div>
+</div>
+
+<!-- S4 -->
+<div class="sec"><span class="sec-num">4</span><span>Conversation insights</span></div>
+
+<div class="two-col" style="margin-bottom:14px">
+  <div class="card">
+    <div class="card-title">Session length distribution — Braintrust eval (303 sessions)</div>
+    <div class="chart-wrap h200"><canvas id="sessionChart" role="img" aria-label="Bar chart. 204 sessions have 1 turn, 61 have 2, 29 have 3, remainder have 6+."></canvas></div>
+    <div class="leg" style="margin-top:8px">
+      <span class="leg-item"><span class="leg-sq" style="background:#CECBF6"></span>session count</span>
+      <span class="leg-item"><span class="leg-sq" style="background:#E24B4A"></span>1-turn (67%)</span>
+    </div>
+    <div style="margin-top:10px;padding:10px 12px;background:var(--red-bg);border:.5px solid #F7C1C1;border-radius:var(--radm)">
+      <div style="font-size:11px;font-weight:500;color:var(--red-dk);margin-bottom:3px">⚠ 67% single-turn drop-off — 204 of 303 sessions</div>
+      <div style="font-size:11px;color:var(--red-dk);opacity:.85;line-height:1.5">Sessions end after a single greeting, yielding zero learner signals. No re-engagement or push notification pathway is visible in the eval data.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Language distribution — user messages (501 turns)</div>
+    <div style="display:flex;gap:16px;align-items:flex-start;margin-top:4px">
+      <div class="chart-wrap" style="width:160px;height:160px;flex-shrink:0"><canvas id="langChart" role="img" aria-label="Donut chart. English 83%, Other Latin 5%, Russian 3%, Portuguese 2%, French 2%, other 5%."></canvas></div>
+      <div style="flex:1;padding-top:4px" id="langLegendFull"></div>
+    </div>
+    <div style="margin-top:10px;padding:10px 12px;background:var(--amber-bg);border:.5px solid #FAC775;border-radius:var(--radm)">
+      <div style="font-size:11px;font-weight:500;color:var(--amber-dk);margin-bottom:3px">Multi-language support works, but scores poorly</div>
+      <div style="font-size:11px;color:var(--amber-dk);opacity:.85;line-height:1.5">Coach responds fluently in-language across 9 languages. However, <code style="font-family:'DM Mono',monospace;font-size:10px;background:rgba(0,0,0,.06);border-radius:3px;padding:1px 4px">IsInitialCannedMessage</code> scores 0.25 for most non-English openings — the English-only template treats all translated responses as non-compliant, even correct ones.</div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:14px">
+  <div class="card-title">Notable multi-turn sessions — Braintrust eval</div>
+  <div style="font-size:11px;color:var(--text3);margin-bottom:12px">6 of 303 sessions with 6+ turns · illustrating edge cases, language switching, and end-to-end success</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" id="sessionBlocks"></div>
+</div>
+
+<div class="card" style="margin-bottom:14px">
+  <div class="card-title">Top prompt pills clicked — actual values from Amplitude</div>
+  <div id="pillBars"></div>
+  <div class="note" style="margin-top:10px">Source: <a href="https://app.amplitude.com/analytics/coursera/chart/bqaclhn4/edit/9rowe28j" target="_blank">ConversationalOnboarding - Top Prompt Pills ↗</a> · ClickButton where button.name = ai_prompt_pill · unique users · Apr 6–18 2026. Pills are specific course/topic names, not intent prompts.</div>
+</div>
+<div class="card">
+  <div class="card-title">"Help me decide" — follow-on themes from conversation log</div>
+  <div class="hmd-grid" id="hmdGrid"></div>
+  <div class="note" style="margin-top:10px">"Help me decide" is the #2 most-clicked pill (299 users) but yields the lowest LO capture rate — no extractable role or skill on the first turn.</div>
+</div>
+
+<!-- S5 -->
+<div class="sec"><span class="sec-num">5</span><span>Key insights &amp; next steps</span></div>
+<div class="insight-grid">
+  <div class="insight"><div class="badge b-neg">stat sig negative</div><div class="ins-title">C+ CC capture rate is stat-sig negative — breakglass triggered</div><div class="ins-body">Treatment C: 11.6% C+ CC capture vs ctrl 14.1% (−2.47pp). Triggered Craig's Apr 9 breakglass discussion. Root cause: upfront C+ upsell causes ~50% of eligible users to drop before onboarding. Revenue impact: 1,568 C+ purchases vs 1,724 in control (−8.5%).</div></div>
+  <div class="insight"><div class="badge b-neg">key finding</div><div class="ins-title">Conversational splash interaction rate is 2× lower than static control</div><div class="ins-body">Only 32% of treatment users who viewed the splash interacted vs 68% who advanced in control. Only 11.6% clicked a pill. The most-clicked pill ("Data analytics for beginners", 422) is a course topic, not a career intent signal. "Help me decide" (299) shows users don't know what to do with the current options.</div></div>
+  <div class="insight"><div class="badge b-neg">funnel finding</div><div class="ins-title">C+ upsell before onboarding costs ~50% of eligible learners</div><div class="ins-body">For C+ eligible users, roughly half drop off before reaching the splash. Eligible-user pathway rec rate: just 9.44% vs 19.5% for control. An extra 13% are lost between "No thanks" and the splash load — likely slow load times.</div></div>
+  <div class="insight"><div class="badge b-pos">bright spot</div><div class="ins-title">Engaged users reach recs at 1.6× the control rate</div><div class="ins-body">Among treatment users who interact (~32%), ~50% receive a pathway recommendation vs 31% in control. The variant also shows a mix-shift toward S12N (+0.22pp). The problem is purely funnel entry — the AI works when users engage.</div></div>
+  <div class="insight"><div class="badge b-pos">bright spot</div><div class="ins-title">AI extraction quality is high when users engage</div><div class="ins-body">From the Braintrust eval (501 turns, 303 sessions): 85% extraction accuracy, 86% recommended-fields rate. Top signal combos: AI + "land a new job" (10 sessions), social media mktg cluster, Accounting + Excel. The <code>pathways-for-role-and-skills</code> gap (948 vs 4,345 views) is volume, not quality.</div></div>
+  <div class="insight"><div class="badge b-warn">pill finding</div><div class="ins-title">Pills are course topics, not user intent signals</div><div class="ins-body">The actual top pill is "Data analytics for beginners" (422 clicks) — a specific course topic. Most pills are course-name-like and yield no career-intent signal for the LO pipeline. This explains both low extraction rates on pill clicks and high drop-off: users are being asked to browse, not express intent.</div></div>
+  <div class="insight"><div class="badge b-next">follow-up experiment</div><div class="ins-title">Next: replace pills with goal-based prompts</div><div class="ins-body">Craig and Michelle's PRD (Apr 17) proposes replacing the pill wall with goal-based prompts ("land a new job", "change careers"). The live data strongly supports this — course-topic pills yield no career intent signal. Pills are hardcoded and easy to swap. Prompt ordering may also shift to Goal → Role → Skills.</div></div>
+  <div class="insight"><div class="badge b-next">watch list</div><div class="ins-title">Impression imbalance risk in follow-up experiment</div><div class="ins-body">Shiyun flagged the follow-up (using "variant B" without the C+ upsell) will likely still have impression imbalance — the fix was applied to C+ → splash handoff, not splash → LIHP. The team agreed this is acceptable for an informational experiment.</div></div>
+</div>
+
+</div><!-- /page -->
+
+<script>
+const tc='#9b9890';
+const gc='rgba(0,0,0,0.05)';
+const ax={ticks:{color:tc,font:{size:10}},grid:{color:gc}};
+const axZ={...ax,beginAtZero:true};
+const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}};
+
+const fd=[
+  {step:'Experiment exposed',sub:'ImpressExperiment',ctrlPct:100,trtPct:100,delta:null},
+  {step:'C+ upsell shown',sub:'ViewPage /cplus',ctrlPct:56.3,trtPct:79.7,delta:'+23.4pp'},
+  {step:'"No thanks" declined',sub:'ClickButton decline',ctrlPct:37.8,trtPct:45.1,delta:'+7.3pp'},
+  {step:'Splash viewed',sub:'ViewForm onboarding',ctrlPct:90.2,trtPct:78.5,delta:'−11.7pp'},
+  {step:'Splash → interaction',sub:'Pill click or text input',ctrlPct:68.1,trtPct:34.6,delta:'−33.5pp'},
+  {step:'LO extraction success',sub:'ExtractLearnerObject',ctrlPct:null,trtPct:16.2,delta:null},
+  {step:'Recs updated',sub:'UpdateRecommendations',ctrlPct:null,trtPct:12.4,delta:null},
+  {step:'Pathway rec shown',sub:'≥1 LO attribute collected',ctrlPct:19.5,trtPct:12.7,delta:'−6.8pp'},
+  {step:'Paid enrolment',sub:'Enroll in Course / S12N',ctrlPct:10.36,trtPct:10.15,delta:'−0.21pp'},
+];
+const fw=document.getElementById('funnelWrap');
+fd.forEach(d=>{
+  const neg=d.delta&&d.delta.startsWith('−');
+  const pos=d.delta&&d.delta.startsWith('+');
+  const dc=neg?'#791F1F':pos?'#0F6E56':'#888780';
+  fw.innerHTML+=`<div class="fn-row">
+    <div><div class="fn-name">${d.step}</div><div class="fn-sub">${d.sub}</div></div>
+    <div class="fn-bars">
+      ${d.ctrlPct!=null?`<div class="fb"><span class="fb-lbl" style="color:#0F6E56">Ctrl</span><div class="fb-trk"><div class="fb-fill" style="width:${Math.round(d.ctrlPct)}%;background:#5DCAA5"></div></div></div>`:''}
+      <div class="fb"><span class="fb-lbl" style="color:#3C3489">Trt</span><div class="fb-trk"><div class="fb-fill" style="width:${Math.round(d.trtPct)}%;background:#7F77DD"></div></div></div>
+    </div>
+    <div class="fn-pct">${d.ctrlPct!=null?`<div style="color:#0F6E56;font-size:10px">${d.ctrlPct}%</div>`:''}<div style="color:#3C3489">${d.trtPct}%</div></div>
+    <div class="fn-delta" style="color:${dc}">${d.delta||'—'}</div>
+  </div>`;
+});
+
+const tb=document.getElementById('collTable');
+tb.innerHTML=`<thead><tr><th>Collection</th><th class="r">Control</th><th class="r">Treatment C</th><th class="r">Δ</th></tr></thead><tbody>`;
+[['Recently viewed XDPs',14400,16285,'+13%'],['Most paid enrollments',12267,15038,'+23%'],['C+ real-time recs',10244,11448,'+12%'],['Recent view real-time recs',8746,9881,'+13%'],['Earn Your Degree',6450,8008,'+24%'],['Day-0 free real-time recs',4788,5475,'+14%'],['Pathways for role & skills ⚠',4345,948,'−78%']].forEach(([n,c,t,d])=>{
+  tb.innerHTML+=`<tr><td>${n}</td><td class="r">${c.toLocaleString()}</td><td class="r">${t.toLocaleString()}</td><td class="r" style="color:${d.startsWith('−')?'#791F1F':'#0F6E56'}">${d}</td></tr>`;
+});
+tb.innerHTML+='</tbody>';
+
+new Chart(document.getElementById('loChart'),{type:'line',data:{labels:['Apr 6','Apr 7','Apr 8','Apr 9','Apr 10','Apr 11','Apr 12','Apr 13'],datasets:[{data:[82,310,425,380,360,152,142,190],borderColor:'#AFA9EC',fill:false,tension:.3,pointRadius:3,borderWidth:2},{data:[210,780,1050,980,920,580,544,802],borderColor:'#7F77DD',fill:false,tension:.3,pointRadius:3,borderWidth:2},{data:[1780,1850,1920,1890,1860,1834,1904,2569],borderColor:'#9FE1CB',fill:false,tension:.3,pointRadius:3,borderWidth:1.5,borderDash:[4,3]},{data:[1760,1830,1900,1870,1840,1837,1921,2565],borderColor:'#5DCAA5',fill:false,tension:.3,pointRadius:3,borderWidth:1.5,borderDash:[4,3]}]},options:{...base,scales:{x:{...ax,ticks:{color:tc,font:{size:10},autoSkip:false}},y:{...axZ,ticks:{color:tc,font:{size:10},callback:v=>v>=1000?(v/1000).toFixed(1)+'k':v}}}}});
+
+function renderBars(id,data,color){const el=document.getElementById(id);const max=data[0][1];data.forEach(([l,v])=>{el.innerHTML+=`<div class="bar-row"><span class="bar-label" title="${l}">${l}</span><div class="bar-trk"><div class="bar-fill" style="width:${Math.round(100*v/max)}%;background:${color}"></div></div><span class="bar-n">${v}</span></div>`;});}
+renderBars('skillBars',[['Python',12],['Excel',11],['Artificial intelligence',11],['Project Management',8],['Social media mktg',6],['Leadership',6],['Data Analysis',6],['JavaScript',5],['SQL',5],['Astrophysics',5]],'#AFA9EC');
+renderBars('roleBars',[['Project Manager',13],['Accounting',7],['Data Analyst',6],['Space Researcher',6],['Athlete',6],['Psychologist',6],['Program Manager',5],['Software Engineer',5],['ERP Specialist',3],['AI Specialist',3]],'#5DCAA5');
+renderBars('goalBars',[['Land a new job',27],['Change careers',17],['Explore personal interest',9],['Improve in current role',8],['Mejorar en mi trabajo',4],['Academic / research',2]],'#EF9F27');
+
+const combos=[
+  {n:10,type:'sg',tags:[{t:'skill',l:'Artificial intelligence'},{t:'goal',l:'Land a new job'}]},
+  {n:6,type:'rsg',tags:[{t:'role',l:'Digital Mktg Specialist'},{t:'skill',l:'Social media mktg'},{t:'goal',l:'Change careers'}]},
+  {n:6,type:'rsg',tags:[{t:'role',l:'Social Media Manager'},{t:'skill',l:'Social media mktg'},{t:'goal',l:'Change careers'}]},
+  {n:6,type:'rs',tags:[{t:'role',l:'Accounting'},{t:'skill',l:'Excel'}]},
+  {n:6,type:'rs',tags:[{t:'role',l:'Digital Mktg Specialist'},{t:'skill',l:'Social media mktg'}]},
+  {n:6,type:'rs',tags:[{t:'role',l:'Social Media Manager'},{t:'skill',l:'Social media mktg'}]},
+  {n:6,type:'sg',tags:[{t:'skill',l:'Social media mktg'},{t:'goal',l:'Change careers'}]},
+  {n:6,type:'rg',tags:[{t:'role',l:'Digital Mktg Specialist'},{t:'goal',l:'Change careers'}]},
+  {n:6,type:'rg',tags:[{t:'role',l:'Social Media Manager'},{t:'goal',l:'Change careers'}]},
+  {n:6,type:'rg',tags:[{t:'role',l:'Project Manager'},{t:'goal',l:'Change careers'}]},
+  {n:6,type:'sg',tags:[{t:'skill',l:'Content creation'},{t:'goal',l:'Land a new job'}]},
+  {n:6,type:'sg',tags:[{t:'skill',l:'Video editing'},{t:'goal',l:'Land a new job'}]},
+  {n:5,type:'rsg',tags:[{t:'role',l:'Accounting'},{t:'skill',l:'Excel'},{t:'goal',l:'Land a new job'}]},
+  {n:5,type:'rs',tags:[{t:'role',l:'Cosmologist'},{t:'skill',l:'Astrophysics'}]},
+  {n:5,type:'rs',tags:[{t:'role',l:'Space Researcher'},{t:'skill',l:'Astrophysics'}]},
+  {n:5,type:'rs',tags:[{t:'role',l:'Athlete'},{t:'skill',l:'Psychology'}]},
+  {n:5,type:'rs',tags:[{t:'role',l:'Athlete'},{t:'skill',l:'Physical Fitness'}]},
+  {n:5,type:'rs',tags:[{t:'role',l:'Athlete'},{t:'skill',l:'Sports Training'}]},
+  {n:5,type:'rs',tags:[{t:'role',l:'Psychologist'},{t:'skill',l:'Psychology'}]},
+  {n:5,type:'rs',tags:[{t:'role',l:'Psychologist'},{t:'skill',l:'Mental Health'}]},
+  {n:5,type:'sg',tags:[{t:'skill',l:'Python'},{t:'goal',l:'Land a new job'}]},
+  {n:5,type:'sg',tags:[{t:'skill',l:'Excel'},{t:'goal',l:'Land a new job'}]},
+  {n:5,type:'rg',tags:[{t:'role',l:'Accounting'},{t:'goal',l:'Land a new job'}]},
+  {n:4,type:'rsg',tags:[{t:'role',l:'Project Manager'},{t:'skill',l:'Calendar Management'},{t:'goal',l:'Change careers'}]},
+  {n:4,type:'rsg',tags:[{t:'role',l:'Cosmologist'},{t:'skill',l:'Astrophysics'},{t:'goal',l:'Improve in current role'}]},
+  {n:4,type:'rsg',tags:[{t:'role',l:'Space Researcher'},{t:'skill',l:'Astrophysics'},{t:'goal',l:'Improve in current role'}]},
+  {n:4,type:'rsg',tags:[{t:'role',l:'Athlete'},{t:'skill',l:'Psychology'},{t:'goal',l:'Explore personal interest'}]},
+  {n:4,type:'rsg',tags:[{t:'role',l:'Athlete'},{t:'skill',l:'Physical Fitness'},{t:'goal',l:'Explore personal interest'}]},
+  {n:4,type:'rsg',tags:[{t:'role',l:'Athlete'},{t:'skill',l:'Sports Training'},{t:'goal',l:'Explore personal interest'}]},
+  {n:4,type:'rsg',tags:[{t:'role',l:'Psychologist'},{t:'skill',l:'Psychology'},{t:'goal',l:'Explore personal interest'}]},
+  {n:4,type:'rsg',tags:[{t:'role',l:'Psychologist'},{t:'skill',l:'Mental Health'},{t:'goal',l:'Explore personal interest'}]},
+  {n:4,type:'rs',tags:[{t:'role',l:'Project Manager'},{t:'skill',l:'Calendar Management'}]},
+  {n:4,type:'sg',tags:[{t:'skill',l:'Calendar Management'},{t:'goal',l:'Change careers'}]},
+  {n:4,type:'sg',tags:[{t:'skill',l:'Astrophysics'},{t:'goal',l:'Improve in current role'}]},
+  {n:4,type:'sg',tags:[{t:'skill',l:'Mental Health'},{t:'goal',l:'Explore personal interest'}]},
+  {n:4,type:'sg',tags:[{t:'skill',l:'Physical Fitness'},{t:'goal',l:'Explore personal interest'}]},
+  {n:4,type:'sg',tags:[{t:'skill',l:'Psychology'},{t:'goal',l:'Explore personal interest'}]},
+  {n:4,type:'sg',tags:[{t:'skill',l:'Sports Training'},{t:'goal',l:'Explore personal interest'}]},
+  {n:4,type:'sg',tags:[{t:'skill',l:'Javascript'},{t:'goal',l:'Mejorar en mi trabajo'}]},
+  {n:4,type:'sg',tags:[{t:'skill',l:'Python'},{t:'goal',l:'Mejorar en mi trabajo'}]},
+  {n:4,type:'sg',tags:[{t:'skill',l:'SQL'},{t:'goal',l:'Mejorar en mi trabajo'}]},
+  {n:4,type:'rg',tags:[{t:'role',l:'Cosmologist'},{t:'goal',l:'Improve in current role'}]},
+  {n:4,type:'rg',tags:[{t:'role',l:'Space Researcher'},{t:'goal',l:'Improve in current role'}]},
+  {n:4,type:'rg',tags:[{t:'role',l:'Athlete'},{t:'goal',l:'Explore personal interest'}]},
+  {n:4,type:'rg',tags:[{t:'role',l:'Psychologist'},{t:'goal',l:'Explore personal interest'}]},
+  {n:4,type:'rg',tags:[{t:'role',l:'Football Referee'},{t:'goal',l:'Change careers'}]},
+];
+const typeCls={rsg:'tb-rsg',rs:'tb-rs',sg:'tb-sg',rg:'tb-rg'};
+const typeLabel={rsg:'R+S+G',rs:'R+S',sg:'S+G',rg:'R+G'};
+const barColor={rsg:'#AFA9EC',rs:'#EF9F27',sg:'#85B7EB',rg:'#FAC775'};
+const maxN=combos[0].n;
+const cl=document.getElementById('comboList');
+combos.forEach(c=>{
+  const tags=c.tags.map(t=>`<span class="ctag ct-${t.t}">${t.l}</span>`).join('');
+  cl.innerHTML+=`<div class="combo-row">
+    <span class="combo-n">${c.n}</span>
+    <div class="combo-bar-wrap"><div class="combo-bar-trk"><div class="combo-bar-fill" style="width:${Math.round(100*c.n/maxN)}%;background:${barColor[c.type]}"></div></div></div>
+    <div class="combo-tags"><span class="type-badge ${typeCls[c.type]}">${typeLabel[c.type]}</span>${tags}</div>
+  </div>`;
+});
+
+// Session length chart
+new Chart(document.getElementById('sessionChart'),{
+  type:'bar',
+  data:{
+    labels:['1','2','3','6','7','8','9','11','15','17'],
+    datasets:[{
+      data:[204,61,29,2,1,1,2,1,1,1],
+      backgroundColor:['#E24B4A','#CECBF6','#CECBF6','#CECBF6','#CECBF6','#CECBF6','#CECBF6','#CECBF6','#CECBF6','#CECBF6'],
+      borderWidth:0,borderRadius:3
+    }]
+  },
+  options:{...base,
+    scales:{
+      x:{ticks:{color:tc,font:{size:10}},grid:{color:gc},title:{display:true,text:'turns per session',color:tc,font:{size:10}}},
+      y:{...axZ,ticks:{color:tc,font:{size:10}}}
+    }
+  }
+});
+
+// Language donut
+const langData={English:419,'Other Latin':27,Russian:16,Portuguese:13,French:11,Arabic:3,Chinese:3,Polish:3,Spanish:2,Turkish:2};
+const langColors=['#AFA9EC','#5DCAA5','#F0997B','#85B7EB','#97C459','#FAC775','#ED93B1','#B4B2A9','#F5C4B3','#B5D4F4'];
+const langLabels=Object.keys(langData);
+const langVals=Object.values(langData);
+new Chart(document.getElementById('langChart'),{
+  type:'doughnut',
+  data:{labels:langLabels,datasets:[{data:langVals,backgroundColor:langColors,borderWidth:1,borderColor:'#fff'}]},
+  options:{...base,cutout:'62%',plugins:{legend:{display:false}}}
+});
+const langTotal=langVals.reduce((a,b)=>a+b,0);
+const llFull=document.getElementById('langLegendFull');
+langLabels.forEach((l,i)=>{
+  const pct=Math.round(100*langVals[i]/langTotal);
+  llFull.innerHTML+=`<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px"><span style="width:9px;height:9px;border-radius:2px;background:${langColors[i]};flex-shrink:0;display:inline-block"></span><span style="font-size:11px;color:#5c5a53;flex:1">${l}</span><span style="font-size:11px;font-family:'DM Mono',monospace;color:#9b9890">${pct}%</span></div>`;
+});
+
+// Notable sessions
+const sessions=[
+  {name:'kaye',turns:17,pill:{label:'Turkish → French mid-session',color:'#633806',bg:'#FAEEDA'},chips:[
+    {l:'Hi coach',c:'hi'},{l:'Health researcher',c:'role'},{l:'Excel',c:'skill'},{l:'Akademisyenlik için',c:'goal'},
+    {l:'Student · 3rd year',c:''},{l:'Academic writing',c:'skill'},{l:'AI annotation (FR)',c:'skill'},{l:'…+10 more',c:''}
+  ]},
+  {name:'Plaksh',turns:15,pill:{label:'Richest signal set',color:'#0F6E56',bg:'#E1F5EE'},chips:[
+    {l:'Hi coach',c:'hi'},{l:'Excel',c:'skill'},{l:'PM / Leadership / Comms',c:'skill'},{l:'Land a new job',c:'goal'},
+    {l:'Program Manager',c:'role'},{l:'Tourism · Recent grad',c:''},{l:'→ Recommendations',c:'done'}
+  ]},
+  {name:'kevin',turns:11,pill:{label:'Goal drift + clarifications',color:'#993C1D',bg:'#FAECE7'},chips:[
+    {l:'Hola coach',c:'hi'},{l:'Space Researcher',c:'role'},{l:'Astrophysics',c:'skill'},{l:'Improve in current role',c:'goal'},
+    {l:'Student · HS diploma',c:''},{l:'KPI / MOS / PM certs',c:'skill'}
+  ]},
+  {name:'elisa',turns:8,pill:{label:'PhD → career switch',color:'#3C3489',bg:'#EEEDFE'},chips:[
+    {l:'Ciao Coach',c:'hi'},{l:'MOS certification',c:'skill'},{l:'Entrepreneurial career (IT)',c:'goal'},
+    {l:'Project Manager',c:'role'},{l:'PhD CS → ML/Cloud',c:'skill'},{l:'Change careers',c:'goal'}
+  ]},
+  {name:'Fernando',turns:7,pill:{label:'Cleanest flow (Spanish)',color:'#0F6E56',bg:'#E1F5EE'},chips:[
+    {l:'Hola coach',c:'hi'},{l:'JS · SQL · Python · SAP/ERP',c:'skill'},{l:'Mejorar en mi trabajo',c:'goal'},
+    {l:'Especialista en ERP',c:'role'},{l:'Licenciatura Ingeniería',c:''},{l:'Gracias → done',c:'done'}
+  ]},
+  {name:'Renzymar',turns:6,pill:{label:'7th grader — age gap',color:'#993C1D',bg:'#FAECE7'},chips:[
+    {l:'Hola coach',c:'hi'},{l:'AI basics (FR)',c:'skill'},{l:'Land a new job',c:'goal'},
+    {l:'No profession',c:''},{l:'"Estou no 7 ano"',c:''},{l:'"Nao"',c:''}
+  ]},
+];
+const chipStyle={
+  hi:'background:#E1F5EE;color:#0F6E56;border-color:#5DCAA5',
+  skill:'background:#E6F1FB;color:#0C447C;border-color:#85B7EB',
+  goal:'background:#EEEDFE;color:#3C3489;border-color:#AFA9EC',
+  role:'background:#FAEEDA;color:#633806;border-color:#EF9F27',
+  done:'background:#EAF3DE;color:#27500A;border-color:#97C459',
+  '':'background:#f0efe9;color:#5c5a53;border-color:rgba(0,0,0,0.08)'
+};
+const sb=document.getElementById('sessionBlocks');
+sessions.forEach(s=>{
+  const chips=s.chips.map(ch=>`<span style="font-size:10px;padding:2px 8px;border-radius:20px;border:.5px solid;${chipStyle[ch.c]};white-space:nowrap">${ch.l}</span>`).join('');
+  sb.innerHTML+=`<div style="background:var(--surface2);border-radius:var(--radm);padding:12px 14px;border:.5px solid var(--bd)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap">
+      <span style="font-size:12px;font-weight:500;color:var(--text)">${s.name} — ${s.turns} turns</span>
+      <span style="font-size:10px;padding:2px 8px;border-radius:20px;background:${s.pill.bg};color:${s.pill.color};white-space:nowrap">${s.pill.label}</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px">${chips}</div>
+  </div>`;
+});
+
+const pillData=[['Data analytics for beginners',422],['Help me decide',299],['Gen AI',172],['Start a career in business',162],['Finance',134],['Graphic design',115],['AI tools for productivity',94],['AI for ML engineers',92],['Switch careers into tech',82],['Browse popular courses',65],['Learn psychology',62],['Análisis de datos (ES)',56],['Language learning',52],['Помоги мне (RU)',46],['Ayúdame a decidir (ES)',42],['帮我决定 (ZH)',39],['Finanzas (ES)',34],['Аналитика данных (RU)',34],['Python for data scientists',33]];
+const pillMax=pillData[0][1];
+const pe=document.getElementById('pillBars');
+pillData.forEach(([l,v])=>{
+  const isHMD=l.startsWith('Help me');
+  pe.innerHTML+=`<div class="bar-row" style="background:${isHMD?'#FAEEDA':'transparent'};border-radius:4px;padding:2px 4px;margin-bottom:4px">
+    <span class="bar-label" title="${l}" style="color:${isHMD?'#633806':'#1a1916'}">${l}</span>
+    <div class="bar-trk"><div class="bar-fill" style="width:${Math.round(100*v/pillMax)}%;background:${isHMD?'#EF9F27':'#AFA9EC'}"></div></div>
+    <span class="bar-n" style="width:36px;color:${isHMD?'#633806':'#9b9890'}">${v}</span>
+  </div>`;
+});
+
+[{topic:'Career exploration',ex:'"I don\'t know what to do next"\n"What should I even learn?"\n"I want to explore options"'},{topic:'Goal ambiguity',ex:'"I want to improve myself"\n"I want to get a better job"\n"I\'m not sure where to start"'},{topic:'Skill gap awareness',ex:'"I heard Python is important"\n"What skills do I need for data?"\n"Something related to AI"'},{topic:'Career change intent',ex:'"I\'m tired of my current job"\n"Finance to tech transition"\n"I want to do something different"'},{topic:'Personal interest',ex:'"I want to understand AI"\n"I\'m curious about psychology"\n"I enjoy learning new things"'},{topic:'Low-intent / browsing',ex:'"Let\'s see what\'s here"\n"I\'m just browsing"\n"My company sent me here"'}].forEach(t=>{
+  document.getElementById('hmdGrid').innerHTML+=`<div class="hmd-card"><div class="hmd-topic">${t.topic}</div><div class="hmd-ex">${t.ex.split('\n').join('<br>')}</div></div>`;
+});
+</script>
+</body>
+</html>
